@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>SAHEL CHIC — Boutique de gros</title>
+<style>
+:root{--black:#111;--gold:#d5b15b;--cream:#f7f5ef;--muted:#777}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--cream);color:#171717}
+header{background:var(--black);color:white;padding:22px 16px;text-align:center;border-bottom:3px solid var(--gold)}
+.brand{font-size:28px;letter-spacing:4px;color:var(--gold);font-weight:800}.tag{font-size:11px;letter-spacing:2px;margin-top:7px}
+nav{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+button,.btn{border:0;border-radius:8px;padding:11px 14px;background:var(--gold);color:#111;font-weight:700;cursor:pointer}
+nav button{background:#292929;color:white;border:1px solid #555}
+main{max-width:900px;margin:auto;padding:18px}
+h1,h2{margin:8px 0 14px}.intro{background:#1a1a1a;color:white;padding:20px;border-radius:14px;margin-bottom:18px}
+.intro strong{color:var(--gold)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.card{background:white;border:1px solid #e5e1d8;border-radius:12px;padding:15px}
+.card h3{margin:0 0 8px}.price{font-size:22px;font-weight:800;color:#987126}.muted{color:var(--muted);font-size:13px}
+input,select,textarea{width:100%;padding:11px;margin:6px 0 12px;border:1px solid #ccc;border-radius:8px;font:inherit}
+label{font-size:13px;font-weight:700}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
+.qty{width:85px}.hidden{display:none!important}.panel{background:white;padding:16px;border-radius:12px;margin:12px 0;border:1px solid #e4dfd5}
+footer{text-align:center;padding:25px;color:#777;font-size:12px}
+.notice{background:#fff3d2;padding:12px;border-radius:8px;font-size:13px;line-height:1.45}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">SAHEL CHIC</div><div class="tag">L'ÉLÉGANCE À PORTÉE DE MAIN</div>
+ <nav><button onclick="show('shop')">Boutique</button><button onclick="show('cart')">Panier (<span id="count">0</span>)</button><button onclick="show('admin')">Administration</button></nav>
+</header>
+<main>
+<section id="shop">
+ <div class="intro"><h1>Bienvenue chez <strong>SAHEL CHIC</strong></h1><p>Mode et accessoires — vente en gros uniquement.</p><p>FCFA · Livraison dans tout le Togo et le Niger</p></div>
+ <h2>Notre catalogue</h2><div class="grid" id="products"></div>
+</section>
+<section id="cart" class="hidden">
+ <h2>Votre panier</h2><div id="cartitems"></div><div class="panel"><h3 id="total">Total : 0 FCFA</h3>
+ <label>Nom complet</label><input id="customer" placeholder="Votre nom">
+ <label>Téléphone</label><input id="phone" placeholder="Votre numéro">
+ <label>Pays de livraison</label><select id="country"><option>Togo</option><option>Niger</option></select>
+ <label>Ville / localité</label><input id="city" placeholder="Ex. Lomé, Kara, Niamey, Maradi…">
+ <label>Adresse ou point de retrait</label><textarea id="address" rows="2" placeholder="Précisez l'adresse ou le point de retrait"></textarea>
+ <p class="muted">Les frais et délais de transport sont à confirmer avant validation. Ils sont à la charge du client.</p>
+ <button onclick="orderWhatsApp()">Envoyer la commande sur WhatsApp</button></div>
+</section>
+<section id="admin" class="hidden">
+ <h2>Espace administrateur — démonstration</h2>
+ <div class="notice">Cette version est un prototype local. Les numéros administrateurs sont enregistrés comme contacts, mais une authentification réelle par SMS/OTP et une base de données sécurisée devront être configurées avant une utilisation publique.</div>
+ <div class="panel"><h3>Contacts administrateurs prévus</h3><p>Principal : +227 99 77 31 97</p><p>Secondaire : +227 91 61 60 15</p><p>Les deux accès devront avoir les mêmes droits.</p></div>
+ <div class="panel"><h3>Ajouter un produit</h3>
+ <label>Nom du produit</label><input id="newname" placeholder="Nom">
+ <div class="row"><div><label>Prix unitaire (FCFA)</label><input id="newprice" type="number" min="1"></div><div><label>Minimum de pièces</label><input id="newmin" type="number" min="1"></div></div>
+ <label>Catégorie</label><input id="newcat" placeholder="Ex. Homme, Femme">
+ <button onclick="addProduct()">Ajouter au catalogue</button></div>
+ <div class="panel"><h3>Produits du catalogue</h3><div id="adminproducts"></div></div>
+ <button onclick="resetProducts()">Réinitialiser les produits de démonstration</button>
+</section>
+</main>
+<footer>SAHEL CHIC · Boutique de gros · Togo & Niger</footer>
+<script>
+const defaults=[
+ {id:1,name:"T-shirt homme",price:4500,min:6,cat:"Homme"},
+ {id:2,name:"Perruque",price:5500,min:4,cat:"Femme"},
+ {id:3,name:"Jogging",price:5500,min:6,cat:"Homme"},
+ {id:4,name:"Pantalon femme",price:5000,min:7,cat:"Femme"},
+ {id:5,name:"Body femme",price:5000,min:6,cat:"Femme"}
+];
+let products=JSON.parse(localStorage.getItem("sc_products")||"null")||defaults;
+let cart={};
+const wa="22799773197";
+const money=n=>new Intl.NumberFormat("fr-FR").format(n)+" FCFA";
+function save(){localStorage.setItem("sc_products",JSON.stringify(products));render()}
+function show(id){["shop","cart","admin"].forEach(x=>document.getElementById(x).classList.toggle("hidden",x!==id));if(id==="cart")renderCart();if(id==="admin")renderAdmin()}
+function render(){
+ document.getElementById("products").innerHTML=products.map(p=>`<article class="card"><div class="muted">${p.cat||"Article"}</div><h3>${p.name}</h3><div class="price">${money(p.price)}</div><p class="muted">Prix de gros · Minimum ${p.min} pièce(s)</p><label>Quantité</label><input class="qty" id="q${p.id}" type="number" min="${p.min}" value="${p.min}"><button onclick="addCart(${p.id})">Ajouter au panier</button></article>`).join("");
+ document.getElementById("count").textContent=Object.values(cart).reduce((a,b)=>a+b,0);
+}
+function addCart(id){let p=products.find(x=>x.id===id),q=Number(document.getElementById("q"+id).value);if(!Number.isInteger(q)||q<p.min){alert("La quantité minimale est de "+p.min+" pièces.");return}cart[id]=(cart[id]||0)+q;render();alert("Article ajouté au panier.");}
+function renderCart(){
+ let entries=Object.entries(cart).filter(([id,q])=>q>0),total=0;
+ document.getElementById("cartitems").innerHTML=entries.length?entries.map(([id,q])=>{let p=products.find(x=>x.id==id);if(!p)return "";let sub=p.price*q;total+=sub;return `<div class="panel"><b>${p.name}</b><p>${q} × ${money(p.price)} = <b>${money(sub)}</b></p><button onclick="removeItem(${id})">Retirer</button></div>`}).join(""):"<p>Votre panier est vide.</p>";
+ document.getElementById("total").textContent="Total marchandises : "+money(total);
+}
+function removeItem(id){delete cart[id];render();renderCart()}
+function orderWhatsApp(){
+ let entries=Object.entries(cart).filter(([id,q])=>q>0);if(!entries.length){alert("Votre panier est vide.");return}
+ let name=document.getElementById("customer").value.trim(),phone=document.getElementById("phone").value.trim(),city=document.getElementById("city").value.trim();
+ if(!name||!phone||!city){alert("Veuillez renseigner votre nom, téléphone et ville.");return}
+ let total=0,lines=entries.map(([id,q])=>{let p=products.find(x=>x.id==id);total+=p.price*q;return `- ${p.name}: ${q} pièces × ${money(p.price)} = ${money(p.price*q)}`});
+ let msg=`Bonjour SAHEL CHIC, je souhaite passer une commande en gros.\n\n${lines.join("\n")}\n\nTotal marchandises: ${money(total)}\nNom: ${name}\nTéléphone: ${phone}\nDestination: ${document.getElementById("country").value}, ${city}\nAdresse/point de retrait: ${document.getElementById("address").value||"À préciser"}\n\nMerci de confirmer les frais et délais de transport.`;
+ location.href="https://wa.me/"+wa+"?text="+encodeURIComponent(msg);
+}
+function addProduct(){let name=document.getElementById("newname").value.trim(),price=Number(document.getElementById("newprice").value),min=Number(document.getElementById("newmin").value),cat=document.getElementById("newcat").value.trim();if(!name||price<=0||min<1){alert("Complétez le nom, le prix et le minimum.");return}products.push({id:Date.now(),name,price,min,cat});save();["newname","newprice","newmin","newcat"].forEach(id=>document.getElementById(id).value="")}
+function renderAdmin(){document.getElementById("adminproducts").innerHTML=products.map(p=>`<p><b>${p.name}</b> — ${money(p.price)} / minimum ${p.min} <button onclick="del(${p.id})">Supprimer</button></p>`).join("")}
+function del(id){products=products.filter(p=>p.id!==id);save();renderAdmin()}
+function resetProducts(){if(confirm("Réinitialiser le catalogue ?")){products=defaults;save();renderAdmin()}}
+render();
+</script>
+</body></html>
